@@ -1696,11 +1696,16 @@
     const p = personData(id), d = P[id] || {};
     const saved = qvIsSaved(id);
     const reason = qv.reasons[id];
-    // The snippet is clamped on purpose; "Read more" tells people there's more and
-    // takes them to the Person Page for it (same destination as Visit Person Page).
+    // The snippet is clamped on purpose. "Read more" lives ON the clamp line: when
+    // the text is cut off, an overlay link sits at the end of line 4 (over the
+    // ellipsis); when the text is short, the same link simply follows it inline.
+    // qvFitObit() decides which, since only the browser knows where it wraps.
+    // Only the words are underlined — a decoration set on the <a> would run under
+    // the icon too, so it goes on the span.
+    const more = (cls, extra, lead) => '<a href="future-index.html?id=' + esc(id) + '" data-qv="visit" class="' + cls + ' font-semibold text-navy-700 hover:text-navy-900 whitespace-nowrap" ' + (extra || '') + '>' + (lead ? '<span class="font-normal text-wb-900" aria-hidden="true">… </span>' : '') + '<span class="underline underline-offset-4">Read more</span> <i class="ph ph-arrow-up-right align-[-2px]" aria-hidden="true"></i></a>';
     const obit = d.obit
-      ? '<div class="mt-5 text-left"><p class="text-base text-wb-900 leading-relaxed line-clamp-4">' + esc(d.obit) + '</p>' +
-        '<a href="future-index.html?id=' + esc(id) + '" data-qv="visit" class="inline-flex items-center gap-1 min-h-11 text-base font-semibold text-navy-700 underline underline-offset-4 hover:text-navy-900">Read more <i class="ph ph-arrow-up-right text-lg"></i></a></div>'
+      ? '<div class="mt-5 text-left relative"><p id="qv-obit" class="text-base text-wb-900 leading-relaxed line-clamp-4">' + esc(d.obit) + ' ' + more('', 'id="qv-more-inline"') + '</p>' +
+        more('absolute bottom-0 right-0 pl-1 leading-relaxed bg-white', 'id="qv-more-clamp" style="display:none"', true) + '</div>'
       : '';
     // Add + Visit share one row; each wants 200px, so they sit side by side
     // when the sheet is wide enough and stack when it isn't.
@@ -1771,6 +1776,26 @@
         '<button type="button" data-qv="done" class="' + qvBtnPrimary + '">Done</button></div>';
   }
 
+  // Where does the snippet wrap? If it's cut off, move "Read more" onto the
+  // clamp line; if not, leave it inline after the text.
+  function qvFitObit(){
+    const p = $('#qv-obit'); if (!p) return;
+    const inline = $('#qv-more-inline'), clamp = $('#qv-more-clamp');
+    inline.style.display = ''; clamp.style.display = 'none';
+    if (p.scrollHeight > p.clientHeight + 1) { inline.style.display = 'none'; clamp.style.display = ''; }
+  }
+  // The clamp class (Tailwind CDN) and the web fonts can both land after the
+  // first paint, so re-measure whenever the snippet's box changes size — resize,
+  // font swap, or the clamp itself taking effect.
+  let qvObitRO = null;
+  function qvWatchObit(){
+    if (!window.ResizeObserver) return;
+    if (qvObitRO) qvObitRO.disconnect();
+    const p = $('#qv-obit'); if (!p) return;
+    qvObitRO = new ResizeObserver(qvFitObit);
+    qvObitRO.observe(p);
+  }
+
   function paintQuickView(focusSel){
     const id = qvCurrent();
     const atEnd = qv.view === 'end' || !id;
@@ -1782,6 +1807,7 @@
     else html = qvDetailHTML(id);
     qvBody.innerHTML = html;
     qvBody.scrollTop = 0; $('#qv-card').scrollTop = 0;
+    qvFitObit(); qvWatchObit();
     // Stepping arrows only make sense while looking at a result.
     const browsing = !atEnd && (qv.view === 'detail');
     $('#qv-prev').disabled = !browsing || qv.i <= 0;
