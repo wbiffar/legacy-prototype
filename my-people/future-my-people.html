@@ -1684,7 +1684,7 @@
     if (x.schools && x.schools.length) rows.push(['ph-graduation-cap', x.schools.length > 1 ? 'Schools' : 'School', x.schools.map(esc).join('<br>')]);
     if (!rows.length) return '';
     return '<dl tabindex="0" aria-label="Details" class="mt-5 -mx-5 sm:-mx-8 px-5 sm:px-8 scroll-px-5 sm:scroll-px-8 flex flex-row flex-nowrap gap-2 overflow-x-auto snap-x snap-mandatory no-scrollbar text-left">' + rows.map(r =>
-      '<div class="flex flex-col gap-1 flex-shrink-0 snap-start min-w-[148px] max-w-[260px] bg-wb-50 border border-wb-300 rounded-lg p-3">' +
+      '<div class="flex flex-col gap-1 flex-shrink-0 snap-start min-w-[148px] max-w-[260px] bg-wb-50 border border-wb-300 rounded-lg px-3 pt-2 pb-3">' +
         '<dt class="flex items-center gap-1.5 text-sm text-wb-700 leading-tight">' + qvIcon(r[0]) + r[1] + '</dt>' +
         '<dd class="text-base text-wb-900 leading-snug">' + r[2] + '</dd></div>'
     ).join('') + '</dl>';
