@@ -1699,9 +1699,12 @@
         (reason ? '<p class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-wb-100 text-sm text-wb-900"><i class="ph ph-tree-structure"></i> ' + esc(reason) + '</p>' : '') +
       '</div>' + qvFacts(id) + obit +
       '<div class="mt-6 flex flex-col gap-3">' +
-        '<div class="flex flex-row flex-wrap gap-3">' + primary +
+        // Primary on the right. flex-wrap-reverse flips only the LINE order, so when
+        // the pair wraps on a phone the primary lands on top, not buried below.
+        '<div class="flex flex-row flex-wrap-reverse gap-3">' +
           (QV_COLLECTIONS ? '<button type="button" data-qv="collection" class="' + grow(qvBtnSecondary) + '"><i class="ph ph-cards text-xl"></i> Add to a Collection</button>' : '') +
           '<a href="future-index.html?id=' + esc(id) + '" data-qv="visit" class="' + grow(qvBtnSecondary) + '">Visit Person Page <i class="ph ph-arrow-up-right text-xl"></i></a>' +
+          primary +
         '</div>' +
         (saved ? '' : '<div class="flex justify-center"><button type="button" data-qv="dismiss" class="' + qvBtnText + '">I don’t know them</button></div>') +
       '</div>';
