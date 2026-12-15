@@ -1696,7 +1696,12 @@
     const p = personData(id), d = P[id] || {};
     const saved = qvIsSaved(id);
     const reason = qv.reasons[id];
-    const obit = d.obit ? '<p class="mt-5 text-base text-wb-900 leading-relaxed line-clamp-4 text-left">' + esc(d.obit) + '</p>' : '';
+    // The snippet is clamped on purpose; "Read more" tells people there's more and
+    // takes them to the Person Page for it (same destination as Visit Person Page).
+    const obit = d.obit
+      ? '<div class="mt-5 text-left"><p class="text-base text-wb-900 leading-relaxed line-clamp-4">' + esc(d.obit) + '</p>' +
+        '<a href="future-index.html?id=' + esc(id) + '" data-qv="visit" class="inline-flex items-center gap-1 min-h-11 text-base font-semibold text-navy-700 underline underline-offset-4 hover:text-navy-900">Read more <i class="ph ph-arrow-up-right text-lg"></i></a></div>'
+      : '';
     // Add + Visit share one row; each wants 200px, so they sit side by side
     // when the sheet is wide enough and stack when it isn't.
     const grow = (cls) => cls.replace('w-full', 'flex-[1_1_200px]');
