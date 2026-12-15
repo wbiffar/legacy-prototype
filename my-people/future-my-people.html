@@ -1672,7 +1672,7 @@
   function qvAvatar(id, p){
     const src = qvPhotoSrc(id);
     return src
-      ? '<img src="' + esc(src) + '" alt="Photo of ' + esc(p.name) + '" class="block w-auto h-auto max-w-full max-h-[min(300px,36dvh)] sm:max-h-[min(360px,40dvh)] rounded-lg object-contain">'
+      ? '<img src="' + esc(src) + '" alt="Photo of ' + esc(p.name) + '" class="block w-auto h-auto max-w-full max-h-[min(150px,18dvh)] sm:max-h-[min(180px,20dvh)] rounded-lg object-contain">'
       : '<span class="w-24 h-24 rounded-full border border-white flex items-center justify-center font-serif-heading text-white text-3xl flex-shrink-0" style="background:' + colorFor(id) + '" aria-hidden="true">' + esc(initials(p.name)) + '</span>';
   }
   // Rows only for data that exists, so nothing renders an empty label.
