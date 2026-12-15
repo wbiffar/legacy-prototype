@@ -1691,7 +1691,7 @@
   }
   const qvBtnPrimary = 'w-full h-12 px-5 rounded-full bg-gold-400 hover:bg-gold-300 text-wb-900 text-base font-semibold inline-flex items-center justify-center gap-2 transition-colors';
   const qvBtnSecondary = 'w-full h-12 px-5 rounded-full bg-white border border-navy-700 text-navy-700 text-base font-semibold hover:bg-wb-50 inline-flex items-center justify-center gap-2 transition-colors';
-  const qvBtnText = 'min-h-11 px-4 rounded-full text-base font-semibold text-wb-700 underline underline-offset-4 hover:text-wb-900 inline-flex items-center justify-center';
+  const qvBtnText = 'min-h-11 px-4 rounded-full text-base font-semibold text-navy-500 underline underline-offset-4 hover:text-navy-700 inline-flex items-center justify-center';
 
   function qvDetailHTML(id){
     const p = personData(id), d = P[id] || {};
@@ -1703,7 +1703,7 @@
     // qvFitObit() decides which, since only the browser knows where it wraps.
     // Only the words are underlined — a decoration set on the <a> would run under
     // the icon too, so it goes on the span.
-    const more = (cls, extra, lead) => '<a href="future-index.html?id=' + esc(id) + '" data-qv="visit" class="' + cls + ' font-semibold text-navy-700 hover:text-navy-900 whitespace-nowrap" ' + (extra || '') + '>' + (lead ? '<span class="font-normal text-wb-900" aria-hidden="true">… </span>' : '') + '<span class="underline underline-offset-4">Read more</span> <i class="ph ph-arrow-up-right align-[-2px]" aria-hidden="true"></i></a>';
+    const more = (cls, extra, lead) => '<a href="future-index.html?id=' + esc(id) + '" data-qv="visit" class="' + cls + ' font-semibold text-navy-500 hover:text-navy-700 whitespace-nowrap" ' + (extra || '') + '>' + (lead ? '<span class="font-normal text-wb-900" aria-hidden="true">… </span>' : '') + '<span class="underline underline-offset-4">Read more</span> <i class="ph ph-arrow-up-right align-[-2px]" aria-hidden="true"></i></a>';
     const obit = d.obit
       ? '<div class="mt-5 text-left relative"><p id="qv-obit" class="text-base text-wb-900 leading-relaxed line-clamp-4">' + esc(d.obit) + ' ' + more('', 'id="qv-more-inline"') + '</p>' +
         more('absolute bottom-0 right-0 pl-1 leading-relaxed bg-white', 'id="qv-more-clamp" style="display:none"', true) + '</div>'
