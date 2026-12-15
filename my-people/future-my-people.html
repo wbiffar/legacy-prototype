@@ -1660,9 +1660,19 @@
     if (qvIsSaved(id)) return;
     savedIds.push(id); writeSaved(savedIds); buildPeople(); render();
   }
+  // The photo is the main way to recognise someone, so it's shown whole: no
+  // circle mask, no square crop, original aspect ratio, sized by height so a
+  // portrait and a landscape both read at a useful size. (personData() hands out
+  // the 360px square crop used on cards, so go back to the source image.)
+  function qvPhotoSrc(id){
+    const base = (P[id] || {}).photo;
+    if (!base) return null;
+    return base.indexOf('images.unsplash.com') === -1 ? base : base + '?w=800&q=80';
+  }
   function qvAvatar(id, p){
-    return p.photo
-      ? '<span class="block w-24 h-24 rounded-full border border-white bg-center bg-cover flex-shrink-0" style="background-image:url(' + esc(p.photo) + ')" role="img" aria-label="Photo of ' + esc(p.name) + '"></span>'
+    const src = qvPhotoSrc(id);
+    return src
+      ? '<img src="' + esc(src) + '" alt="Photo of ' + esc(p.name) + '" class="block w-auto h-auto max-w-full max-h-[min(300px,36dvh)] sm:max-h-[min(360px,40dvh)] rounded-lg object-contain">'
       : '<span class="w-24 h-24 rounded-full border border-white flex items-center justify-center font-serif-heading text-white text-3xl flex-shrink-0" style="background:' + colorFor(id) + '" aria-hidden="true">' + esc(initials(p.name)) + '</span>';
   }
   // Rows only for data that exists, so nothing renders an empty label.
