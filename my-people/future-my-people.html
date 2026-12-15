@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" />
   <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css" />
   <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css" />
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/light/style.css" />
   <script src="shared/tokens.js"></script>
   <link rel="stylesheet" href="shared/styles.css" />
 </head>
@@ -560,6 +561,35 @@
 </div>
 
 <!-- ====================================================================
+     QUICK VIEW (DES-2359) — vet a Possible Match without leaving the page.
+     Bottom sheet on phones, centred card at 640px+. Body is painted by
+     paintQuickView() in one of four views: detail / collections / done / end.
+     ==================================================================== -->
+<div class="sheet-overlay" id="qv-overlay" role="dialog" aria-modal="true" aria-labelledby="qv-name">
+  <div class="sheet-card !flex !flex-col !overflow-hidden" id="qv-card">
+    <!-- Handle + header + body + action bar. Only the body scrolls; the action bar
+         (detail view only) stays pinned. In the detail view the handle is gone and
+         the header is just a Close button floating top-right over the hero. -->
+    <div id="qv-handle" class="sm:hidden flex justify-center pt-2 touch-none flex-shrink-0" aria-hidden="true"><span class="w-10 h-1 rounded-full bg-wb-300"></span></div>
+    <div id="qv-header" class="flex items-center justify-between gap-2 flex-shrink-0 bg-white px-3 pt-2 sm:pt-4 pb-1">
+      <div id="qv-nav" class="flex items-center gap-1">
+        <button type="button" id="qv-prev" class="w-11 h-11 rounded-full text-navy-700 hover:bg-wb-100 disabled:opacity-40 disabled:hover:bg-transparent flex items-center justify-center" aria-label="Previous suggestion"><i class="ph-bold ph-caret-left text-lg"></i></button>
+        <span id="qv-count" class="text-sm text-wb-700 min-w-[3.5rem] text-center" aria-live="polite"></span>
+        <button type="button" id="qv-next" class="w-11 h-11 rounded-full text-navy-700 hover:bg-wb-100 disabled:opacity-40 disabled:hover:bg-transparent flex items-center justify-center" aria-label="Next suggestion"><i class="ph-bold ph-caret-right text-lg"></i></button>
+      </div>
+      <button type="button" data-close id="qv-close" class="w-11 h-11 rounded-full bg-white border border-navy-700 text-navy-700 hover:bg-wb-100 flex items-center justify-center" aria-label="Close quick view"><i class="ph-bold ph-x text-sm"></i></button>
+    </div>
+    <div id="qv-body" class="flex-1 min-h-0 overflow-y-auto overscroll-contain"></div>
+    <span id="qv-live" class="sr-only" aria-live="polite"></span>
+    <div id="qv-bar" class="flex-shrink-0 items-center justify-between gap-4 sm:gap-0 px-3 sm:px-6 pt-[15px] pb-4 bg-white border-t border-wb-200" style="display:none">
+      <button type="button" id="qv-bprev" class="relative w-10 h-10 flex-shrink-0 rounded-full bg-white border border-wb-300 text-wb-900 hover:bg-wb-50 disabled:opacity-40 disabled:hover:bg-white inline-flex items-center justify-center after:content-[''] after:absolute after:-inset-[2px]" aria-label="Previous suggestion"><i class="ph-bold ph-caret-left text-sm"></i></button>
+      <div id="qv-actions" class="flex flex-1 sm:flex-none items-center gap-4 min-w-0"></div>
+      <button type="button" id="qv-bnext" class="relative w-10 h-10 flex-shrink-0 rounded-full bg-white border border-wb-300 text-wb-900 hover:bg-wb-50 disabled:opacity-40 disabled:hover:bg-white inline-flex items-center justify-center after:content-[''] after:absolute after:-inset-[2px]" aria-label="Next suggestion"><i class="ph-bold ph-caret-right text-sm"></i></button>
+    </div>
+  </div>
+</div>
+
+<!-- ====================================================================
      TOAST
      ==================================================================== -->
 <div id="toast" class="toast" role="status" aria-live="polite">
@@ -835,7 +865,7 @@
     const av = p.photo
       ? '<span class="block w-20 h-20 rounded-full border border-white bg-center bg-cover flex-shrink-0" style="background-image:url(' + esc(p.photo) + ')"></span>'
       : '<span class="w-20 h-20 rounded-full border border-white flex items-center justify-center font-serif-heading text-white text-2xl flex-shrink-0" style="background:' + colorFor(s.id) + '">' + esc(initials(p.name)) + '</span>';
-    return '<article class="' + kind + '-card relative w-[213px] flex-shrink-0 snap-start transition-all duration-150 hover:-translate-y-0.5 hover:border-gold-400 hover:shadow-lg bg-wb-50 border border-wb-300 rounded-lg p-3 flex flex-col items-center gap-3 cursor-pointer" data-id="' + esc(s.id) + '">' +
+    return '<article tabindex="0" aria-haspopup="dialog" aria-label="Quick view: ' + esc(p.name) + '" class="' + kind + '-card relative w-[213px] flex-shrink-0 snap-start transition-all duration-150 hover:-translate-y-0.5 hover:border-gold-400 hover:shadow-lg bg-wb-50 border border-wb-300 rounded-lg p-3 flex flex-col items-center gap-3 cursor-pointer" data-id="' + esc(s.id) + '">' +
       '<div class="w-full flex flex-col items-center gap-3">' +
         av +
         '<div class="w-full h-16 overflow-hidden flex flex-col gap-1 text-center">' +
@@ -937,7 +967,14 @@
       toast(personData(id).name + ' added to My People');
       return;
     }
-    window.location.href = 'future-index.html?id=' + id;
+    openQuickView(id);
+  });
+  // Enter / Space on a focused card opens it, the same as a tap.
+  $('#matches-grid').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const card = e.target.closest('.match-card');
+    if (!card || e.target !== card) return;
+    e.preventDefault(); openQuickView(card.dataset.id);
   });
 
   // ===== Collections =====
@@ -1229,7 +1266,7 @@
 
   // ===== modal plumbing =====
   let activeId = null, activeName = null, lastFocus = null;
-  const overlays = { options:$('#options-overlay'), share:$('#share-overlay'), remove:$('#remove-overlay'), collection:$('#collection-overlay'), collMenu:$('#coll-menu-overlay'), collDelete:$('#coll-delete-overlay'), collAddPeople:$('#coll-addpeople-overlay') };
+  const overlays = { options:$('#options-overlay'), share:$('#share-overlay'), remove:$('#remove-overlay'), collection:$('#collection-overlay'), collMenu:$('#coll-menu-overlay'), collDelete:$('#coll-delete-overlay'), collAddPeople:$('#coll-addpeople-overlay'), quickView:$('#qv-overlay') };
 
   // Wizard inside the options sheet: a stack of panes slides horizontally
   // while the container stays put and the viewport height animates. Panes
@@ -1603,6 +1640,296 @@
   const backBtn = $('[data-back]'); if (backBtn) backBtn.addEventListener('click', () => { overlays.share.classList.remove('open'); openOverlay(overlays.options); });
   Object.values(overlays).forEach(o => o.addEventListener('mousedown', e => { if(e.target===o) closeAll(); }));
   document.addEventListener('keydown', e => { if(e.key==='Escape') closeAll(); });
+
+
+  // ===== Quick View (DES-2359) =====
+  // Tapping a Possible Match opens this instead of the Person Page. It steps
+  // through a snapshot of the carousel's current results so the user can vet
+  // several people in a row without ever leaving My People.
+  // Occupation and school(s) aren't on every record — people.js doesn't carry
+  // them yet — so they live here as demo data. A person with none simply gets
+  // no row, which is the graceful-degradation case the ticket asks for.
+  const QV_EXTRA = {
+    recJanice:   { occupation: 'School nurse', schools: ['Denver North High School'] },
+    recTimothy:  { occupation: 'Union carpenter' },
+    recMargaretA:{ occupation: 'Piano teacher', schools: ['Dixon High School', 'Northern Illinois University'] },
+    recJaniceA:  { occupation: 'Librarian', schools: ['Lane Tech College Prep'] },
+    recMichael:  { occupation: 'High-school baseball coach', schools: ['Boston College'] }
+  };
+  // Collections are out of scope for the MVP. Flip to true to bring the "Add to a
+  // Collection" action (and its picker) back; the code behind it is intact.
+  const QV_COLLECTIONS = false;
+  const qv = { ids: [], reasons: {}, i: 0, view: 'detail', note: '' };
+  const qvBody = $('#qv-body');
+  const qvIcon = (cls) => '<i class="ph ' + cls + ' text-base text-wb-700 flex-shrink-0" aria-hidden="true"></i>';
+
+  function qvTrack(name, data){ if (window.console) console.info('[track]', name, data || {}); }  // marks the call site for real analytics
+  function qvCurrent(){ return qv.ids[qv.i]; }
+  function qvIsSaved(id){ return savedIds.indexOf(id) >= 0; }
+  function qvSave(id){
+    if (qvIsSaved(id)) return;
+    savedIds.push(id); writeSaved(savedIds); buildPeople(); render();
+  }
+  // The photo is the main way to recognise someone, so it's shown whole: no
+  // circle mask, no square crop, original aspect ratio, sized by height so a
+  // portrait and a landscape both read at a useful size. (personData() hands out
+  // the 360px square crop used on cards, so go back to the source image.)
+  function qvPhotoSrc(id){
+    const base = (P[id] || {}).photo;
+    if (!base) return null;
+    return base.indexOf('images.unsplash.com') === -1 ? base : base + '?w=800&q=80';
+  }
+  function qvAvatar(id, p){
+    const src = qvPhotoSrc(id);
+    return src
+      ? '<img src="' + esc(src) + '" alt="Photo of ' + esc(p.name) + '" class="block w-auto h-auto max-w-full max-h-full rounded-lg object-contain">'
+      : '<span class="w-full h-full rounded-lg flex items-center justify-center font-serif-heading text-white text-5xl sm:text-6xl flex-shrink-0" style="background:' + colorFor(id) + '" aria-hidden="true">' + esc(initials(p.name)) + '</span>';
+  }
+  // Rows only for data that exists, so nothing renders an empty label.
+  function qvFacts(id){
+    const d = P[id] || {}, x = QV_EXTRA[id] || {};
+    const rows = [];
+    // The relationship comes first: it's the quickest clue to whether you know them.
+    if (qv.reasons[id]) rows.push(['ph-tree-structure', 'Relationship', esc(qv.reasons[id])]);
+    if (d.location) rows.push(['ph-map-pin', 'Location', esc(d.location)]);
+    if (x.occupation) rows.push(['ph-briefcase', 'Occupation', esc(x.occupation)]);
+    if (x.schools && x.schools.length) rows.push(['ph-graduation-cap', x.schools.length > 1 ? 'Schools' : 'School', x.schools.map(esc).join('<br>')]);
+    if (!rows.length) return '';
+    // Phones: cards hug their text and the row scrolls. 640px+: a grid, 3 columns max, that fills the row when there are fewer cards.
+    return '<dl tabindex="0" aria-label="Details" class="pt-4 px-3 sm:px-8 scroll-px-3 flex flex-row flex-nowrap gap-2 overflow-x-auto snap-x snap-mandatory no-scrollbar text-left sm:grid sm:overflow-visible ' + (rows.length === 1 ? 'sm:grid-cols-1' : rows.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3') + '">' + rows.map(r =>
+      '<div class="flex flex-col gap-1 sm:gap-2 flex-shrink-0 snap-start min-w-[148px] max-w-[260px] sm:min-w-0 sm:max-w-none bg-wb-50 border border-wb-300 rounded-lg pt-1 px-2 pb-2">' +
+        '<dt class="flex items-center gap-1 text-sm text-wb-700 leading-tight">' + qvIcon(r[0]) + r[1] + '</dt>' +
+        '<dd class="text-base text-wb-900 leading-tight">' + r[2] + '</dd></div>'
+    ).join('') + '</dl>';
+  }
+  // Buttons are the DS "base" size (40px / 14px). The pseudo-element grows the
+  // hit area to 44px without changing what's drawn.
+  const qvHit = ' relative after:content-[\'\'] after:absolute after:-inset-[2px]';
+  const qvBtnBase = 'h-10 px-5 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors' + qvHit;
+  const qvBtnPrimary = 'w-full ' + qvBtnBase.replace('gap-2', 'gap-2.5') + ' bg-gold-400 hover:bg-gold-300 text-wb-900';
+  const qvBtnSecondary = 'w-full ' + qvBtnBase + ' bg-white border border-navy-700 text-navy-700 hover:bg-wb-50';
+  const qvBtnText = 'min-h-11 px-4 rounded-full text-base font-semibold text-navy-500 underline underline-offset-4 hover:text-navy-700 inline-flex items-center justify-center';
+
+  function qvDetailHTML(id){
+    const p = personData(id), d = P[id] || {};
+    const saved = qvIsSaved(id);
+    // The snippet is clamped on purpose. "Read more" lives ON the clamp line: when
+    // the text is cut off, an overlay link sits at the end of line 4 (over the
+    // ellipsis); when the text is short, the same link simply follows it inline.
+    // qvFitObit() decides which, since only the browser knows where it wraps.
+    // Only the words are underlined — a decoration set on the <a> would run under
+    // the icon too, so it goes on the span.
+    const more = (cls, extra, lead) => '<a href="future-index.html?id=' + esc(id) + '" data-qv="visit" class="' + cls + ' inline-flex items-center gap-1 font-semibold text-navy-500 hover:text-navy-700 whitespace-nowrap" ' + (extra || '') + '>' + (lead ? '<span class="font-normal text-wb-900" aria-hidden="true">…</span>' : '') + '<span class="underline underline-offset-4">Read more</span><i class="ph ph-arrow-up-right text-base" aria-hidden="true"></i></a>';
+    const obit = d.obit
+      ? '<div class="px-3 sm:px-8 pt-4 pb-6 text-left"><div class="relative"><p id="qv-obit" class="text-base text-wb-900 leading-relaxed line-clamp-4">' + esc(d.obit) + ' ' + more('', 'id="qv-more-inline"') + '</p>' +
+        more('absolute bottom-0 right-0 pl-5 leading-relaxed bg-white', 'id="qv-more-clamp" style="display:none"', true) + '</div></div>'
+      : '<div class="pb-6"></div>';
+    // Hero: photo beside the text from 640px up, stacked and centred on phones.
+    // The photo sits in a fixed square so a portrait and a landscape both read at
+    // a useful size; the image keeps its own aspect ratio inside it.
+    const visitBtn = '<a href="future-index.html?id=' + esc(id) + '" data-qv="visit" class="relative h-8 px-3 rounded-full bg-white border border-wb-300 text-xs font-semibold text-navy-700 hover:bg-wb-50 inline-flex items-center justify-center gap-2 whitespace-nowrap after:content-[\'\'] after:absolute after:inset-x-0 after:-inset-y-[6px]">Visit Person Page <i class="ph-light ph-arrow-up-right text-base" aria-hidden="true"></i></a>';
+    return '<div class="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 px-3 sm:px-8 pt-3 sm:pt-8">' +
+        '<div class="w-[140px] h-[140px] sm:w-[180px] sm:h-[180px] flex items-center justify-center flex-shrink-0">' + qvAvatar(id, p) + '</div>' +
+        '<div class="flex flex-col items-center sm:items-start text-center sm:text-left gap-3 min-w-0 w-full sm:w-auto sm:flex-1">' +
+          '<h2 id="qv-name" class="font-serif-heading text-4xl text-wb-900 leading-[1.2] break-words max-w-full">' + esc(p.name) + '</h2>' +
+          (d.dates ? '<p class="text-base text-wb-700 leading-tight">' + esc(d.dates) + '</p>' : '') +
+          visitBtn +
+        '</div>' +
+      '</div>' + qvFacts(id) + obit;
+  }
+  // The pinned action bar for the detail view. Primary sits on the right; the
+  // "I don't know them" button isn't drawn on phones in the design, so it is
+  // hidden below 640px (the other actions still fit).
+  function qvBarHTML(id){
+    const saved = qvIsSaved(id);
+    const white = 'hidden sm:inline-flex ' + qvBtnBase + ' bg-white border border-wb-300 text-navy-700 hover:bg-wb-50';
+    const primary = saved
+      ? '<div class="h-10 px-5 flex-1 sm:flex-none rounded-full bg-seafoam-100 text-seafoam-700 text-sm font-semibold inline-flex items-center justify-center gap-2" role="status"><i class="ph-bold ph-check text-lg"></i> In My People</div>'
+      : '<button type="button" data-qv="add" class="flex-1 sm:flex-none ' + qvBtnBase.replace('gap-2', 'gap-2.5') + ' bg-gold-400 hover:bg-gold-300 text-wb-900"><i class="ph ph-plus text-xl"></i> Add to My People</button>';
+    return (saved ? '' : '<button type="button" data-qv="dismiss" class="' + white + '">I Don’t Know Them</button>') + primary;
+  }
+  function qvCollectionsHTML(id){
+    const p = personData(id);
+    const colls = readCollections();
+    const rows = colls.map(c => {
+      const has = (c.people || []).indexOf(id) >= 0, n = (c.people || []).length;
+      return '<button type="button" data-qv="coll" data-coll="' + esc(c.id) + '"' + (has ? ' disabled' : '') + ' class="w-full flex items-center gap-3 py-4 border-b border-wb-300 text-left hover:bg-wb-50 disabled:hover:bg-transparent min-h-[44px]">' +
+        '<span class="w-8 h-8 rounded-full bg-gold-100 text-wb-900 flex items-center justify-center flex-shrink-0"><i class="ph ph-cards text-xl"></i></span>' +
+        '<span class="flex-1 min-w-0"><span class="block text-base font-semibold text-wb-900 leading-tight truncate">' + esc(c.name) + '</span><span class="block text-sm text-wb-700 leading-tight mt-1">' + (has ? 'Already in this collection' : n + ' ' + (n === 1 ? 'person' : 'people')) + '</span></span>' +
+        (has ? '<i class="ph-bold ph-check text-xl text-seafoam-700"></i>' : '<i class="ph-bold ph-plus text-xl text-wb-900"></i>') +
+      '</button>';
+    }).join('');
+    const create = '<button type="button" data-qv="newcoll" class="w-full flex items-center gap-3 py-4 border-b border-wb-300 text-left hover:bg-wb-50 min-h-[44px]">' +
+      '<span class="w-8 h-8 rounded-full bg-seafoam-100 text-seafoam-700 flex items-center justify-center flex-shrink-0"><i class="ph ph-plus text-xl"></i></span>' +
+      '<span class="flex-1 min-w-0 text-base font-semibold text-wb-900">Create a new collection</span></button>';
+    return '<div class="px-5 sm:px-8 pt-2 pb-8">' +
+      '<button type="button" data-qv="back" class="inline-flex items-center gap-1.5 min-h-11 -ml-2 px-2 text-base font-semibold text-navy-700 hover:underline"><i class="ph-bold ph-arrow-left"></i> Back</button>' +
+      '<h2 id="qv-name" class="font-serif-heading text-2xl text-wb-900 leading-tight mt-1">Add ' + esc(p.name) + ' to a collection</h2>' +
+      '<p class="text-base text-wb-700 mt-1">' + (qvIsSaved(id) ? 'Choose a collection.' : 'They’ll be added to My People too.') + '</p>' +
+      '<div class="mt-3">' + rows + create + '</div></div>';
+  }
+  // done = acted on (added / added to a collection); end = ran out of results.
+  function qvNoticeHTML(heading, sub, withCollection){
+    const hasNext = qv.i < qv.ids.length - 1;
+    const id = qvCurrent();
+    // Actions are 280px wide on the desktop card, full width on the phone sheet.
+    // The secondary action is the outlined (navy) button; Close is a text link.
+    return '<div class="px-5 sm:px-8 pt-5 pb-8 flex flex-col items-center text-center">' +
+        '<span class="w-16 h-16 rounded-full bg-seafoam-100 text-seafoam-700 flex items-center justify-center"><i class="ph-bold ph-check text-3xl"></i></span>' +
+        '<h2 id="qv-name" class="font-serif-heading text-2xl text-wb-900 leading-[1.2] mt-4">' + heading + '</h2>' +
+        '<p class="text-base text-wb-700 leading-tight mt-2 max-w-[420px]">' + sub + '</p>' +
+        '<div class="mt-6 w-full sm:w-[280px] flex flex-col gap-3">' +
+          (hasNext
+            ? '<button type="button" data-qv="next" class="' + qvBtnSecondary + '">Next suggestion <i class="ph-bold ph-arrow-right"></i></button>'
+            : '<button type="button" data-qv="done" class="' + qvBtnPrimary + '">Done</button>') +
+          (QV_COLLECTIONS && withCollection && id ? '<button type="button" data-qv="collection" class="' + qvBtnSecondary + '"><i class="ph ph-cards text-xl"></i> Add to a Collection</button>' : '') +
+          (hasNext ? '<div class="flex justify-center"><button type="button" data-qv="done" class="' + qvBtnText + '">Close</button></div>' : '') +
+        '</div>' +
+      '</div>';
+  }
+  function qvEndHTML(){
+    return '<div class="px-5 sm:px-8 pt-5 pb-8 flex flex-col items-center text-center">' +
+        '<span class="w-16 h-16 rounded-full bg-wb-100 text-navy-700 flex items-center justify-center"><i class="ph ph-check-circle text-3xl"></i></span>' +
+        '<h2 id="qv-name" class="font-serif-heading text-2xl text-wb-900 leading-[1.2] mt-4">That’s all your suggestions</h2>' +
+        '<p class="text-base text-wb-700 leading-tight mt-2 max-w-[420px]">We’ll let you know when we find more people you might know.</p>' +
+        '<div class="mt-6 w-full sm:w-[280px] flex flex-col gap-3">' +
+          (qv.ids.length ? '<button type="button" data-qv="first" class="' + qvBtnSecondary + '">Back to the first suggestion</button>' : '') +
+          '<button type="button" data-qv="done" class="' + qvBtnPrimary + '">Done</button></div>' +
+      '</div>';
+  }
+
+  // Where does the snippet wrap? If it's cut off, move "Read more" onto the
+  // clamp line; if not, leave it inline after the text.
+  function qvFitObit(){
+    const p = $('#qv-obit'); if (!p) return;
+    const inline = $('#qv-more-inline'), clamp = $('#qv-more-clamp');
+    inline.style.display = ''; clamp.style.display = 'none';
+    if (p.scrollHeight > p.clientHeight + 1) { inline.style.display = 'none'; clamp.style.display = ''; }
+  }
+  // The clamp class (Tailwind CDN) and the web fonts can both land after the
+  // first paint, so re-measure whenever the snippet's box changes size — resize,
+  // font swap, or the clamp itself taking effect.
+  let qvObitRO = null;
+  function qvWatchObit(){
+    if (!window.ResizeObserver) return;
+    if (qvObitRO) qvObitRO.disconnect();
+    const p = $('#qv-obit'); if (!p) return;
+    qvObitRO = new ResizeObserver(qvFitObit);
+    qvObitRO.observe(p);
+  }
+
+  function paintQuickView(focusSel){
+    const id = qvCurrent();
+    const atEnd = qv.view === 'end' || !id;
+    let html;
+    if (atEnd) html = qvEndHTML();
+    else if (qv.view === 'collections') html = qvCollectionsHTML(id);
+    else if (qv.view === 'added') html = qvNoticeHTML(esc(personData(id).name) + ' is in My People', (QV_COLLECTIONS ? 'You can add them to a collection now, or keep going through your suggestions.' : 'Keep going through your suggestions, or close this and come back later.'), true);
+    else if (qv.view === 'collected') html = qvNoticeHTML(esc(qv.note), 'Keep going through your suggestions, or close this and come back later.', false);
+    else html = qvDetailHTML(id);
+    qvBody.innerHTML = html;
+    qvBody.scrollTop = 0;
+    // Stepping arrows only make sense while looking at a result.
+    const browsing = !atEnd && (qv.view === 'detail');
+    // Detail view: stepping + actions live in the pinned bar, the handle is gone,
+    // and the header is just Close floating over the hero. Every other view keeps
+    // the handle and a normal header (with the stepping arrows, dimmed).
+    $('#qv-bar').style.display = browsing ? 'flex' : 'none';
+    if (browsing) $('#qv-actions').innerHTML = qvBarHTML(id);
+    $('#qv-header').className = 'flex items-center justify-between gap-2 ' + (browsing ? 'absolute top-0 right-0 z-10 p-2' : 'flex-shrink-0 bg-white px-3 pt-2 sm:pt-4 pb-1');
+    $('#qv-handle').style.display = browsing ? 'none' : '';
+    $('#qv-nav').style.display = browsing ? 'none' : '';
+    qvFitObit(); qvWatchObit();
+    ['#qv-prev', '#qv-bprev'].forEach(s => { $(s).disabled = !browsing || qv.i <= 0; });
+    ['#qv-next', '#qv-bnext'].forEach(s => { $(s).disabled = !browsing || qv.i >= qv.ids.length - 1; });
+    $('#qv-nav').style.visibility = atEnd ? 'hidden' : '';
+    $('#qv-count').textContent = qv.ids.length ? (qv.i + 1) + ' of ' + qv.ids.length : '';
+    // The count isn't drawn in the detail view, so say it for screen readers.
+    $('#qv-live').textContent = browsing && qv.ids.length ? 'Suggestion ' + (qv.i + 1) + ' of ' + qv.ids.length : '';
+    const f = (focusSel && $(focusSel, $('#qv-card'))) || qvBody.querySelector('button, a');
+    if (f) f.focus({ preventScroll: true });
+  }
+  function qvGo(i, focusSel){ qv.i = i; qv.view = 'detail'; paintQuickView(focusSel); }
+
+  function openQuickView(id){
+    const st = suggestState.match;
+    qv.ids = st.shown.map(s => s.id);
+    qv.reasons = {}; st.shown.forEach(s => { qv.reasons[s.id] = s.reason; });
+    qv.i = Math.max(0, qv.ids.indexOf(id)); qv.view = 'detail';
+    qvTrack('quick_view_open', { id: id });
+    openOverlay(overlays.quickView);
+    paintQuickView('#qv-close');
+  }
+
+  // After a decision the person leaves the carousel behind the modal, which
+  // backfills itself; this list is a snapshot so stepping stays stable.
+  function qvDismiss(){
+    const id = qvCurrent(), name = personData(id).name;
+    window.LEGACY_SUGGEST.dismiss(id); consumeSuggestion('match', id);
+    qvTrack('quick_view_not_known', { id: id });
+    qv.ids.splice(qv.i, 1);
+    toast('We won’t suggest ' + name + ' again', null, { variant: 'info' });
+    // The next result slides into the same slot; past the end there's nothing left.
+    if (qv.i >= qv.ids.length) { qv.view = 'end'; paintQuickView(); }
+    else qvGo(qv.i);
+  }
+  function qvAdd(){
+    const id = qvCurrent();
+    qvSave(id); consumeSuggestion('match', id);
+    qvTrack('quick_view_add', { id: id });
+    qv.view = 'added'; paintQuickView();
+  }
+  function qvAddToCollection(cid){
+    const id = qvCurrent();
+    const colls = readCollections(), c = colls.find(x => x.id === cid); if (!c) return;
+    qvSave(id); consumeSuggestion('match', id);
+    if ((c.people || []).indexOf(id) < 0) { c.people = (c.people || []).concat(id); writeCollections(colls); renderCollections(); }
+    qvTrack('quick_view_collection', { id: id, collection: cid });
+    qv.note = personData(id).name + ' added to “' + c.name + '”';
+    qv.view = 'collected'; paintQuickView();
+  }
+
+  $('#qv-card').addEventListener('click', (e) => {   // the card, not the body: the action bar sits outside it
+    const b = e.target.closest('[data-qv]'); if (!b) return;
+    const a = b.dataset.qv;
+    if (a === 'visit') { qvTrack('quick_view_visit', { id: qvCurrent() }); return; }   // plain link, let it navigate
+    if (a === 'add') qvAdd();
+    else if (a === 'dismiss') qvDismiss();
+    else if (a === 'collection') { qv.view = 'collections'; paintQuickView(); }
+    else if (a === 'back') { qv.view = 'detail'; paintQuickView('[data-qv="collection"]'); }
+    else if (a === 'coll') qvAddToCollection(b.dataset.coll);
+    else if (a === 'newcoll') { const id = qvCurrent(); qvSave(id); consumeSuggestion('match', id); closeAll(); openCreateCollection([id]); }
+    else if (a === 'next') qvGo(Math.min(qv.i + 1, qv.ids.length - 1));
+    else if (a === 'first') qvGo(0);
+    else if (a === 'done') closeAll();
+  });
+  $('#qv-bprev').addEventListener('click', () => qvGo(Math.max(0, qv.i - 1), '#qv-bprev'));
+  $('#qv-bnext').addEventListener('click', () => qvGo(Math.min(qv.ids.length - 1, qv.i + 1), '#qv-bnext'));
+
+  // Keyboard: arrows step, Tab stays inside the dialog (Escape is handled by
+  // the shared closeAll handler).
+  overlays.quickView.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' && !$('#qv-bprev').disabled) { e.preventDefault(); $('#qv-bprev').click(); }
+    if (e.key === 'ArrowRight' && !$('#qv-bnext').disabled) { e.preventDefault(); $('#qv-bnext').click(); }
+    if (e.key !== 'Tab') return;
+    const f = $$('button:not([disabled]), a[href]', $('#qv-card')).filter(el => el.offsetParent !== null);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+
+  // Swipe down on the sheet handle / header closes it on phones.
+  (function(){
+    let y0 = null;
+    const zone = $('#qv-card');
+    zone.addEventListener('touchstart', (e) => { y0 = (e.target.closest('#qv-handle') || e.target.closest('#qv-nav')) ? e.touches[0].clientY : null; }, { passive: true });
+    zone.addEventListener('touchend', (e) => {
+      if (y0 === null) return;
+      if (e.changedTouches[0].clientY - y0 > 70) closeAll();
+      y0 = null;
+    }, { passive: true });
+  })();
 
   // ===== toast =====
   // Default is a success toast (seafoam + bookmark). Pass opts.variant='info'
