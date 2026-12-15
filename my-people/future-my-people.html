@@ -1695,9 +1695,9 @@
     if (x.occupation) rows.push(['ph-briefcase', 'Occupation', esc(x.occupation)]);
     if (x.schools && x.schools.length) rows.push(['ph-graduation-cap', x.schools.length > 1 ? 'Schools' : 'School', x.schools.map(esc).join('<br>')]);
     if (!rows.length) return '';
-    // Phones: cards hug their text and the row scrolls. 640px+: they share the row.
-    return '<dl tabindex="0" aria-label="Details" class="pt-4 px-3 sm:px-8 scroll-px-3 sm:scroll-px-8 flex flex-row flex-nowrap gap-2 overflow-x-auto snap-x snap-mandatory no-scrollbar text-left">' + rows.map(r =>
-      '<div class="flex flex-col gap-1 sm:gap-2 flex-shrink-0 sm:flex-shrink sm:flex-1 snap-start min-w-[148px] max-w-[260px] bg-wb-50 border border-wb-300 rounded-lg pt-1 px-2 pb-2">' +
+    // Phones: cards hug their text and the row scrolls. 640px+: a grid, 3 columns max, that fills the row when there are fewer cards.
+    return '<dl tabindex="0" aria-label="Details" class="pt-4 px-3 sm:px-8 scroll-px-3 flex flex-row flex-nowrap gap-2 overflow-x-auto snap-x snap-mandatory no-scrollbar text-left sm:grid sm:overflow-visible ' + (rows.length === 1 ? 'sm:grid-cols-1' : rows.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3') + '">' + rows.map(r =>
+      '<div class="flex flex-col gap-1 sm:gap-2 flex-shrink-0 snap-start min-w-[148px] max-w-[260px] sm:min-w-0 sm:max-w-none bg-wb-50 border border-wb-300 rounded-lg pt-1 px-2 pb-2">' +
         '<dt class="flex items-center gap-1 text-sm text-wb-700 leading-tight">' + qvIcon(r[0]) + r[1] + '</dt>' +
         '<dd class="text-base text-wb-900 leading-tight">' + r[2] + '</dd></div>'
     ).join('') + '</dl>';
