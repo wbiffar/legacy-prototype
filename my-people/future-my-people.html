@@ -1671,8 +1671,8 @@
     if (x.schools && x.schools.length) rows.push(['ph-graduation-cap', x.schools.length > 1 ? 'Schools' : 'School', x.schools.map(esc).join('<br>')]);
     if (d.source) rows.push(['ph-newspaper', 'Obituary published in', esc(d.source)]);
     if (!rows.length) return '';
-    return '<dl class="mt-5 flex flex-col gap-3 text-left">' + rows.map(r =>
-      '<div class="flex gap-3">' + qvIcon(r[0]) + '<div class="min-w-0"><dt class="text-sm text-wb-700 leading-tight">' + r[1] + '</dt><dd class="text-base text-wb-900 leading-snug mt-0.5">' + r[2] + '</dd></div></div>'
+    return '<dl class="mt-5 flex flex-row flex-wrap justify-center gap-x-6 gap-y-3 text-left">' + rows.map(r =>
+      '<div class="flex gap-2">' + qvIcon(r[0]) + '<div class="min-w-0"><dt class="text-sm text-wb-700 leading-tight">' + r[1] + '</dt><dd class="text-base text-wb-900 leading-snug mt-0.5">' + r[2] + '</dd></div></div>'
     ).join('') + '</dl>';
   }
   const qvBtnPrimary = 'w-full h-12 px-5 rounded-full bg-gold-400 hover:bg-gold-300 text-wb-900 text-base font-semibold inline-flex items-center justify-center gap-2 transition-colors';
@@ -1683,7 +1683,7 @@
     const p = personData(id), d = P[id] || {};
     const saved = qvIsSaved(id);
     const reason = qv.reasons[id];
-    const obit = d.obit ? '<p class="mt-4 text-base text-wb-900 leading-relaxed line-clamp-4 text-left">' + esc(d.obit) + '</p>' : '';
+    const obit = d.obit ? '<p class="mt-5 text-base text-wb-900 leading-relaxed line-clamp-4 text-left">' + esc(d.obit) + '</p>' : '';
     const primary = saved
       ? '<div class="w-full h-12 px-5 rounded-full bg-seafoam-100 text-seafoam-700 text-base font-semibold inline-flex items-center justify-center gap-2" role="status"><i class="ph-bold ph-check text-lg"></i> In My People</div>'
       : '<button type="button" data-qv="add" class="' + qvBtnPrimary + '"><i class="ph ph-plus-circle text-xl"></i> Add to My People</button>';
@@ -1691,7 +1691,7 @@
         '<h2 id="qv-name" class="font-serif-heading text-3xl text-wb-900 leading-tight mt-4 break-words">' + esc(p.name) + '</h2>' +
         (d.dates ? '<p class="text-base text-wb-700 mt-1">' + esc(d.dates) + '</p>' : '') +
         (reason ? '<p class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-wb-100 text-sm text-wb-900"><i class="ph ph-tree-structure"></i> ' + esc(reason) + '</p>' : '') +
-      '</div>' + obit + qvFacts(id) +
+      '</div>' + qvFacts(id) + obit +
       '<div class="mt-6 flex flex-col gap-3">' + primary +
         '<div class="flex flex-col sm:flex-row gap-3">' +
           '<button type="button" data-qv="collection" class="' + qvBtnSecondary + '"><i class="ph ph-cards text-xl"></i> Add to a Collection</button>' +
