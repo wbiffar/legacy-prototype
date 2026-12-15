@@ -1682,7 +1682,6 @@
     if (d.location) rows.push(['ph-map-pin', 'Location', esc(d.location)]);
     if (x.occupation) rows.push(['ph-briefcase', 'Occupation', esc(x.occupation)]);
     if (x.schools && x.schools.length) rows.push(['ph-graduation-cap', x.schools.length > 1 ? 'Schools' : 'School', x.schools.map(esc).join('<br>')]);
-    if (d.source) rows.push(['ph-newspaper', 'Obituary published in', esc(d.source)]);
     if (!rows.length) return '';
     return '<dl tabindex="0" aria-label="Details" class="mt-5 -mx-5 sm:-mx-8 px-5 sm:px-8 scroll-px-5 sm:scroll-px-8 flex flex-row flex-nowrap gap-2 overflow-x-auto snap-x snap-mandatory no-scrollbar text-left">' + rows.map(r =>
       '<div class="flex gap-2 flex-shrink-0 snap-start min-w-[148px] max-w-[260px] bg-wb-50 border border-wb-300 rounded-lg p-3">' + qvIcon(r[0]) + '<div class="min-w-0"><dt class="text-sm text-wb-700 leading-tight">' + r[1] + '</dt><dd class="text-base text-wb-900 leading-snug mt-0.5">' + r[2] + '</dd></div></div>'
