@@ -1646,6 +1646,9 @@
     recJaniceA:  { occupation: 'Librarian', schools: ['Lane Tech College Prep'] },
     recMichael:  { occupation: 'High-school baseball coach', schools: ['Boston College'] }
   };
+  // Collections are out of scope for the MVP. Flip to true to bring the "Add to a
+  // Collection" action (and its picker) back; the code behind it is intact.
+  const QV_COLLECTIONS = false;
   const qv = { ids: [], reasons: {}, i: 0, view: 'detail', note: '' };
   const qvBody = $('#qv-body');
   const qvIcon = (cls) => '<i class="ph ' + cls + ' text-xl text-wb-700 flex-shrink-0 mt-0.5" aria-hidden="true"></i>';
@@ -1694,7 +1697,7 @@
       '</div>' + qvFacts(id) + obit +
       '<div class="mt-6 flex flex-col gap-3">' + primary +
         '<div class="flex flex-col sm:flex-row gap-3">' +
-          '<button type="button" data-qv="collection" class="' + qvBtnSecondary + '"><i class="ph ph-cards text-xl"></i> Add to a Collection</button>' +
+          (QV_COLLECTIONS ? '<button type="button" data-qv="collection" class="' + qvBtnSecondary + '"><i class="ph ph-cards text-xl"></i> Add to a Collection</button>' : '') +
           '<a href="future-index.html?id=' + esc(id) + '" data-qv="visit" class="' + qvBtnSecondary + '">Visit Person Page <i class="ph ph-arrow-up-right text-xl"></i></a>' +
         '</div>' +
         (saved ? '' : '<div class="flex justify-center"><button type="button" data-qv="dismiss" class="' + qvBtnText + '">I don’t know them</button></div>') +
@@ -1732,7 +1735,7 @@
         (hasNext
           ? '<button type="button" data-qv="next" class="' + qvBtnPrimary + '">Next suggestion <i class="ph-bold ph-arrow-right"></i></button>'
           : '<button type="button" data-qv="done" class="' + qvBtnPrimary + '">Done</button>') +
-        (withCollection && id ? '<button type="button" data-qv="collection" class="' + qvBtnSecondary + '"><i class="ph ph-cards text-xl"></i> Add to a Collection</button>' : '') +
+        (QV_COLLECTIONS && withCollection && id ? '<button type="button" data-qv="collection" class="' + qvBtnSecondary + '"><i class="ph ph-cards text-xl"></i> Add to a Collection</button>' : '') +
         (hasNext ? '<div class="flex justify-center"><button type="button" data-qv="done" class="' + qvBtnText + '">Close</button></div>' : '') +
       '</div>';
   }
@@ -1753,7 +1756,7 @@
     let html;
     if (atEnd) html = qvEndHTML();
     else if (qv.view === 'collections') html = qvCollectionsHTML(id);
-    else if (qv.view === 'added') html = qvNoticeHTML(esc(personData(id).name) + ' is in My People', 'You can add them to a collection now, or keep going through your suggestions.', true);
+    else if (qv.view === 'added') html = qvNoticeHTML(esc(personData(id).name) + ' is in My People', (QV_COLLECTIONS ? 'You can add them to a collection now, or keep going through your suggestions.' : 'Keep going through your suggestions, or close this and come back later.'), true);
     else if (qv.view === 'collected') html = qvNoticeHTML(esc(qv.note), 'Keep going through your suggestions, or close this and come back later.', false);
     else html = qvDetailHTML(id);
     qvBody.innerHTML = html;
