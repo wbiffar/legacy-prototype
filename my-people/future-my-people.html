@@ -560,6 +560,26 @@
 </div>
 
 <!-- ====================================================================
+     QUICK VIEW (DES-2359) — vet a Possible Match without leaving the page.
+     Bottom sheet on phones, centred card at 640px+. Body is painted by
+     paintQuickView() in one of four views: detail / collections / done / end.
+     ==================================================================== -->
+<div class="sheet-overlay" id="qv-overlay" role="dialog" aria-modal="true" aria-labelledby="qv-name">
+  <div class="sheet-card" id="qv-card">
+    <div id="qv-handle" class="sm:hidden flex justify-center pt-2 touch-none" aria-hidden="true"><span class="w-10 h-1 rounded-full bg-wb-300"></span></div>
+    <div class="sticky top-0 z-10 bg-white flex items-center justify-between gap-2 px-3 pt-2 sm:pt-4 pb-1">
+      <div id="qv-nav" class="flex items-center gap-1">
+        <button type="button" id="qv-prev" class="w-11 h-11 rounded-full text-navy-700 hover:bg-wb-100 disabled:opacity-40 disabled:hover:bg-transparent flex items-center justify-center" aria-label="Previous suggestion"><i class="ph-bold ph-caret-left text-lg"></i></button>
+        <span id="qv-count" class="text-sm text-wb-700 min-w-[3.5rem] text-center" aria-live="polite"></span>
+        <button type="button" id="qv-next" class="w-11 h-11 rounded-full text-navy-700 hover:bg-wb-100 disabled:opacity-40 disabled:hover:bg-transparent flex items-center justify-center" aria-label="Next suggestion"><i class="ph-bold ph-caret-right text-lg"></i></button>
+      </div>
+      <button type="button" data-close id="qv-close" class="w-11 h-11 rounded-full bg-white border border-navy-700 text-navy-700 hover:bg-wb-100 flex items-center justify-center" aria-label="Close quick view"><i class="ph-bold ph-x text-sm"></i></button>
+    </div>
+    <div id="qv-body" class="px-5 sm:px-8 pt-2 pb-8"></div>
+  </div>
+</div>
+
+<!-- ====================================================================
      TOAST
      ==================================================================== -->
 <div id="toast" class="toast" role="status" aria-live="polite">
@@ -835,7 +855,7 @@
     const av = p.photo
       ? '<span class="block w-20 h-20 rounded-full border border-white bg-center bg-cover flex-shrink-0" style="background-image:url(' + esc(p.photo) + ')"></span>'
       : '<span class="w-20 h-20 rounded-full border border-white flex items-center justify-center font-serif-heading text-white text-2xl flex-shrink-0" style="background:' + colorFor(s.id) + '">' + esc(initials(p.name)) + '</span>';
-    return '<article class="' + kind + '-card relative w-[213px] flex-shrink-0 snap-start transition-all duration-150 hover:-translate-y-0.5 hover:border-gold-400 hover:shadow-lg bg-wb-50 border border-wb-300 rounded-lg p-3 flex flex-col items-center gap-3 cursor-pointer" data-id="' + esc(s.id) + '">' +
+    return '<article tabindex="0" aria-haspopup="dialog" aria-label="Quick view: ' + esc(p.name) + '" class="' + kind + '-card relative w-[213px] flex-shrink-0 snap-start transition-all duration-150 hover:-translate-y-0.5 hover:border-gold-400 hover:shadow-lg bg-wb-50 border border-wb-300 rounded-lg p-3 flex flex-col items-center gap-3 cursor-pointer" data-id="' + esc(s.id) + '">' +
       '<div class="w-full flex flex-col items-center gap-3">' +
         av +
         '<div class="w-full h-16 overflow-hidden flex flex-col gap-1 text-center">' +
@@ -937,7 +957,14 @@
       toast(personData(id).name + ' added to My People');
       return;
     }
-    window.location.href = 'future-index.html?id=' + id;
+    openQuickView(id);
+  });
+  // Enter / Space on a focused card opens it, the same as a tap.
+  $('#matches-grid').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const card = e.target.closest('.match-card');
+    if (!card || e.target !== card) return;
+    e.preventDefault(); openQuickView(card.dataset.id);
   });
 
   // ===== Collections =====
@@ -1229,7 +1256,7 @@
 
   // ===== modal plumbing =====
   let activeId = null, activeName = null, lastFocus = null;
-  const overlays = { options:$('#options-overlay'), share:$('#share-overlay'), remove:$('#remove-overlay'), collection:$('#collection-overlay'), collMenu:$('#coll-menu-overlay'), collDelete:$('#coll-delete-overlay'), collAddPeople:$('#coll-addpeople-overlay') };
+  const overlays = { options:$('#options-overlay'), share:$('#share-overlay'), remove:$('#remove-overlay'), collection:$('#collection-overlay'), collMenu:$('#coll-menu-overlay'), collDelete:$('#coll-delete-overlay'), collAddPeople:$('#coll-addpeople-overlay'), quickView:$('#qv-overlay') };
 
   // Wizard inside the options sheet: a stack of panes slides horizontally
   // while the container stays put and the viewport height animates. Panes
@@ -1603,6 +1630,224 @@
   const backBtn = $('[data-back]'); if (backBtn) backBtn.addEventListener('click', () => { overlays.share.classList.remove('open'); openOverlay(overlays.options); });
   Object.values(overlays).forEach(o => o.addEventListener('mousedown', e => { if(e.target===o) closeAll(); }));
   document.addEventListener('keydown', e => { if(e.key==='Escape') closeAll(); });
+
+
+  // ===== Quick View (DES-2359) =====
+  // Tapping a Possible Match opens this instead of the Person Page. It steps
+  // through a snapshot of the carousel's current results so the user can vet
+  // several people in a row without ever leaving My People.
+  // Occupation and school(s) aren't on every record — people.js doesn't carry
+  // them yet — so they live here as demo data. A person with none simply gets
+  // no row, which is the graceful-degradation case the ticket asks for.
+  const QV_EXTRA = {
+    recJanice:   { occupation: 'School nurse', schools: ['Denver North High School'] },
+    recTimothy:  { occupation: 'Union carpenter' },
+    recMargaretA:{ occupation: 'Piano teacher', schools: ['Dixon High School', 'Northern Illinois University'] },
+    recJaniceA:  { occupation: 'Librarian', schools: ['Lane Tech College Prep'] },
+    recMichael:  { occupation: 'High-school baseball coach', schools: ['Boston College'] }
+  };
+  const qv = { ids: [], reasons: {}, i: 0, view: 'detail', note: '' };
+  const qvBody = $('#qv-body');
+  const qvIcon = (cls) => '<i class="ph ' + cls + ' text-xl text-wb-700 flex-shrink-0 mt-0.5" aria-hidden="true"></i>';
+
+  function qvTrack(name, data){ if (window.console) console.info('[track]', name, data || {}); }  // marks the call site for real analytics
+  function qvCurrent(){ return qv.ids[qv.i]; }
+  function qvIsSaved(id){ return savedIds.indexOf(id) >= 0; }
+  function qvSave(id){
+    if (qvIsSaved(id)) return;
+    savedIds.push(id); writeSaved(savedIds); buildPeople(); render();
+  }
+  function qvAvatar(id, p){
+    return p.photo
+      ? '<span class="block w-24 h-24 rounded-full border border-white bg-center bg-cover flex-shrink-0" style="background-image:url(' + esc(p.photo) + ')" role="img" aria-label="Photo of ' + esc(p.name) + '"></span>'
+      : '<span class="w-24 h-24 rounded-full border border-white flex items-center justify-center font-serif-heading text-white text-3xl flex-shrink-0" style="background:' + colorFor(id) + '" aria-hidden="true">' + esc(initials(p.name)) + '</span>';
+  }
+  // Rows only for data that exists, so nothing renders an empty label.
+  function qvFacts(id){
+    const d = P[id] || {}, x = QV_EXTRA[id] || {};
+    const rows = [];
+    if (d.location) rows.push(['ph-map-pin', 'Location', esc(d.location)]);
+    if (x.occupation) rows.push(['ph-briefcase', 'Occupation', esc(x.occupation)]);
+    if (x.schools && x.schools.length) rows.push(['ph-graduation-cap', x.schools.length > 1 ? 'Schools' : 'School', x.schools.map(esc).join('<br>')]);
+    if (d.source) rows.push(['ph-newspaper', 'Obituary published in', esc(d.source)]);
+    if (!rows.length) return '';
+    return '<dl class="mt-5 flex flex-col gap-3 text-left">' + rows.map(r =>
+      '<div class="flex gap-3">' + qvIcon(r[0]) + '<div class="min-w-0"><dt class="text-sm text-wb-700 leading-tight">' + r[1] + '</dt><dd class="text-base text-wb-900 leading-snug mt-0.5">' + r[2] + '</dd></div></div>'
+    ).join('') + '</dl>';
+  }
+  const qvBtnPrimary = 'w-full h-12 px-5 rounded-full bg-gold-400 hover:bg-gold-300 text-wb-900 text-base font-semibold inline-flex items-center justify-center gap-2 transition-colors';
+  const qvBtnSecondary = 'w-full h-12 px-5 rounded-full bg-white border border-navy-700 text-navy-700 text-base font-semibold hover:bg-wb-50 inline-flex items-center justify-center gap-2 transition-colors';
+  const qvBtnText = 'min-h-11 px-4 rounded-full text-base font-semibold text-wb-700 underline underline-offset-4 hover:text-wb-900 inline-flex items-center justify-center';
+
+  function qvDetailHTML(id){
+    const p = personData(id), d = P[id] || {};
+    const saved = qvIsSaved(id);
+    const reason = qv.reasons[id];
+    const obit = d.obit ? '<p class="mt-4 text-base text-wb-900 leading-relaxed line-clamp-4 text-left">' + esc(d.obit) + '</p>' : '';
+    const primary = saved
+      ? '<div class="w-full h-12 px-5 rounded-full bg-seafoam-100 text-seafoam-700 text-base font-semibold inline-flex items-center justify-center gap-2" role="status"><i class="ph-bold ph-check text-lg"></i> In My People</div>'
+      : '<button type="button" data-qv="add" class="' + qvBtnPrimary + '"><i class="ph ph-plus-circle text-xl"></i> Add to My People</button>';
+    return '<div class="flex flex-col items-center text-center">' + qvAvatar(id, p) +
+        '<h2 id="qv-name" class="font-serif-heading text-3xl text-wb-900 leading-tight mt-4 break-words">' + esc(p.name) + '</h2>' +
+        (d.dates ? '<p class="text-base text-wb-700 mt-1">' + esc(d.dates) + '</p>' : '') +
+        (reason ? '<p class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-wb-100 text-sm text-wb-900"><i class="ph ph-tree-structure"></i> ' + esc(reason) + '</p>' : '') +
+      '</div>' + obit + qvFacts(id) +
+      '<div class="mt-6 flex flex-col gap-3">' + primary +
+        '<div class="flex flex-col sm:flex-row gap-3">' +
+          '<button type="button" data-qv="collection" class="' + qvBtnSecondary + '"><i class="ph ph-cards text-xl"></i> Add to a Collection</button>' +
+          '<a href="future-index.html?id=' + esc(id) + '" data-qv="visit" class="' + qvBtnSecondary + '">Visit Person Page <i class="ph ph-arrow-up-right text-xl"></i></a>' +
+        '</div>' +
+        (saved ? '' : '<div class="flex justify-center"><button type="button" data-qv="dismiss" class="' + qvBtnText + '">I don’t know them</button></div>') +
+      '</div>';
+  }
+  function qvCollectionsHTML(id){
+    const p = personData(id);
+    const colls = readCollections();
+    const rows = colls.map(c => {
+      const has = (c.people || []).indexOf(id) >= 0, n = (c.people || []).length;
+      return '<button type="button" data-qv="coll" data-coll="' + esc(c.id) + '"' + (has ? ' disabled' : '') + ' class="w-full flex items-center gap-3 py-4 border-b border-wb-300 text-left hover:bg-wb-50 disabled:hover:bg-transparent min-h-[44px]">' +
+        '<span class="w-8 h-8 rounded-full bg-gold-100 text-wb-900 flex items-center justify-center flex-shrink-0"><i class="ph ph-cards text-xl"></i></span>' +
+        '<span class="flex-1 min-w-0"><span class="block text-base font-semibold text-wb-900 leading-tight truncate">' + esc(c.name) + '</span><span class="block text-sm text-wb-700 leading-tight mt-1">' + (has ? 'Already in this collection' : n + ' ' + (n === 1 ? 'person' : 'people')) + '</span></span>' +
+        (has ? '<i class="ph-bold ph-check text-xl text-seafoam-700"></i>' : '<i class="ph-bold ph-plus text-xl text-wb-900"></i>') +
+      '</button>';
+    }).join('');
+    const create = '<button type="button" data-qv="newcoll" class="w-full flex items-center gap-3 py-4 border-b border-wb-300 text-left hover:bg-wb-50 min-h-[44px]">' +
+      '<span class="w-8 h-8 rounded-full bg-seafoam-100 text-seafoam-700 flex items-center justify-center flex-shrink-0"><i class="ph ph-plus text-xl"></i></span>' +
+      '<span class="flex-1 min-w-0 text-base font-semibold text-wb-900">Create a new collection</span></button>';
+    return '<button type="button" data-qv="back" class="inline-flex items-center gap-1.5 min-h-11 -ml-2 px-2 text-base font-semibold text-navy-700 hover:underline"><i class="ph-bold ph-arrow-left"></i> Back</button>' +
+      '<h2 id="qv-name" class="font-serif-heading text-2xl text-wb-900 leading-tight mt-1">Add ' + esc(p.name) + ' to a collection</h2>' +
+      '<p class="text-base text-wb-700 mt-1">' + (qvIsSaved(id) ? 'Choose a collection.' : 'They’ll be added to My People too.') + '</p>' +
+      '<div class="mt-3">' + rows + create + '</div>';
+  }
+  // done = acted on (added / added to a collection); end = ran out of results.
+  function qvNoticeHTML(heading, sub, withCollection){
+    const hasNext = qv.i < qv.ids.length - 1;
+    const id = qvCurrent();
+    return '<div class="flex flex-col items-center text-center pt-4">' +
+        '<span class="w-16 h-16 rounded-full bg-seafoam-100 text-seafoam-700 flex items-center justify-center"><i class="ph-bold ph-check text-3xl"></i></span>' +
+        '<h2 id="qv-name" class="font-serif-heading text-2xl text-wb-900 leading-tight mt-4">' + heading + '</h2>' +
+        '<p class="text-base text-wb-700 mt-2 max-w-[420px]">' + sub + '</p>' +
+      '</div>' +
+      '<div class="mt-6 flex flex-col gap-3">' +
+        (hasNext
+          ? '<button type="button" data-qv="next" class="' + qvBtnPrimary + '">Next suggestion <i class="ph-bold ph-arrow-right"></i></button>'
+          : '<button type="button" data-qv="done" class="' + qvBtnPrimary + '">Done</button>') +
+        (withCollection && id ? '<button type="button" data-qv="collection" class="' + qvBtnSecondary + '"><i class="ph ph-cards text-xl"></i> Add to a Collection</button>' : '') +
+        (hasNext ? '<div class="flex justify-center"><button type="button" data-qv="done" class="' + qvBtnText + '">Close</button></div>' : '') +
+      '</div>';
+  }
+  function qvEndHTML(){
+    return '<div class="flex flex-col items-center text-center pt-4">' +
+        '<span class="w-16 h-16 rounded-full bg-wb-100 text-navy-700 flex items-center justify-center"><i class="ph ph-check-circle text-3xl"></i></span>' +
+        '<h2 id="qv-name" class="font-serif-heading text-2xl text-wb-900 leading-tight mt-4">That’s all your suggestions</h2>' +
+        '<p class="text-base text-wb-700 mt-2 max-w-[420px]">We’ll let you know when we find more people you might know.</p>' +
+      '</div>' +
+      '<div class="mt-6 flex flex-col gap-3">' +
+        (qv.ids.length ? '<button type="button" data-qv="first" class="' + qvBtnSecondary + '">Back to the first suggestion</button>' : '') +
+        '<button type="button" data-qv="done" class="' + qvBtnPrimary + '">Done</button></div>';
+  }
+
+  function paintQuickView(focusSel){
+    const id = qvCurrent();
+    const atEnd = qv.view === 'end' || !id;
+    let html;
+    if (atEnd) html = qvEndHTML();
+    else if (qv.view === 'collections') html = qvCollectionsHTML(id);
+    else if (qv.view === 'added') html = qvNoticeHTML(esc(personData(id).name) + ' is in My People', 'You can add them to a collection now, or keep going through your suggestions.', true);
+    else if (qv.view === 'collected') html = qvNoticeHTML(esc(qv.note), 'Keep going through your suggestions, or close this and come back later.', false);
+    else html = qvDetailHTML(id);
+    qvBody.innerHTML = html;
+    qvBody.scrollTop = 0; $('#qv-card').scrollTop = 0;
+    // Stepping arrows only make sense while looking at a result.
+    const browsing = !atEnd && (qv.view === 'detail');
+    $('#qv-prev').disabled = !browsing || qv.i <= 0;
+    $('#qv-next').disabled = !browsing || qv.i >= qv.ids.length - 1;
+    $('#qv-nav').style.visibility = atEnd ? 'hidden' : '';
+    $('#qv-count').textContent = qv.ids.length ? (qv.i + 1) + ' of ' + qv.ids.length : '';
+    const f = (focusSel && $(focusSel, $('#qv-card'))) || qvBody.querySelector('button, a');
+    if (f) f.focus({ preventScroll: true });
+  }
+  function qvGo(i, focusSel){ qv.i = i; qv.view = 'detail'; paintQuickView(focusSel); }
+
+  function openQuickView(id){
+    const st = suggestState.match;
+    qv.ids = st.shown.map(s => s.id);
+    qv.reasons = {}; st.shown.forEach(s => { qv.reasons[s.id] = s.reason; });
+    qv.i = Math.max(0, qv.ids.indexOf(id)); qv.view = 'detail';
+    qvTrack('quick_view_open', { id: id });
+    openOverlay(overlays.quickView);
+    paintQuickView('#qv-close');
+  }
+
+  // After a decision the person leaves the carousel behind the modal, which
+  // backfills itself; this list is a snapshot so stepping stays stable.
+  function qvDismiss(){
+    const id = qvCurrent(), name = personData(id).name;
+    window.LEGACY_SUGGEST.dismiss(id); consumeSuggestion('match', id);
+    qvTrack('quick_view_not_known', { id: id });
+    qv.ids.splice(qv.i, 1);
+    toast('We won’t suggest ' + name + ' again', null, { variant: 'info' });
+    // The next result slides into the same slot; past the end there's nothing left.
+    if (qv.i >= qv.ids.length) { qv.view = 'end'; paintQuickView(); }
+    else qvGo(qv.i);
+  }
+  function qvAdd(){
+    const id = qvCurrent();
+    qvSave(id); consumeSuggestion('match', id);
+    qvTrack('quick_view_add', { id: id });
+    qv.view = 'added'; paintQuickView();
+  }
+  function qvAddToCollection(cid){
+    const id = qvCurrent();
+    const colls = readCollections(), c = colls.find(x => x.id === cid); if (!c) return;
+    qvSave(id); consumeSuggestion('match', id);
+    if ((c.people || []).indexOf(id) < 0) { c.people = (c.people || []).concat(id); writeCollections(colls); renderCollections(); }
+    qvTrack('quick_view_collection', { id: id, collection: cid });
+    qv.note = personData(id).name + ' added to “' + c.name + '”';
+    qv.view = 'collected'; paintQuickView();
+  }
+
+  qvBody.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-qv]'); if (!b) return;
+    const a = b.dataset.qv;
+    if (a === 'visit') { qvTrack('quick_view_visit', { id: qvCurrent() }); return; }   // plain link, let it navigate
+    if (a === 'add') qvAdd();
+    else if (a === 'dismiss') qvDismiss();
+    else if (a === 'collection') { qv.view = 'collections'; paintQuickView(); }
+    else if (a === 'back') { qv.view = 'detail'; paintQuickView('[data-qv="collection"]'); }
+    else if (a === 'coll') qvAddToCollection(b.dataset.coll);
+    else if (a === 'newcoll') { const id = qvCurrent(); qvSave(id); consumeSuggestion('match', id); closeAll(); openCreateCollection([id]); }
+    else if (a === 'next') qvGo(Math.min(qv.i + 1, qv.ids.length - 1));
+    else if (a === 'first') qvGo(0);
+    else if (a === 'done') closeAll();
+  });
+  $('#qv-prev').addEventListener('click', () => qvGo(Math.max(0, qv.i - 1), '#qv-prev'));
+  $('#qv-next').addEventListener('click', () => qvGo(Math.min(qv.ids.length - 1, qv.i + 1), '#qv-next'));
+
+  // Keyboard: arrows step, Tab stays inside the dialog (Escape is handled by
+  // the shared closeAll handler).
+  overlays.quickView.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' && !$('#qv-prev').disabled) { e.preventDefault(); $('#qv-prev').click(); }
+    if (e.key === 'ArrowRight' && !$('#qv-next').disabled) { e.preventDefault(); $('#qv-next').click(); }
+    if (e.key !== 'Tab') return;
+    const f = $$('button:not([disabled]), a[href]', $('#qv-card')).filter(el => el.offsetParent !== null);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+
+  // Swipe down on the sheet handle / header closes it on phones.
+  (function(){
+    let y0 = null;
+    const zone = $('#qv-card');
+    zone.addEventListener('touchstart', (e) => { y0 = (e.target.closest('#qv-handle') || e.target.closest('#qv-nav')) ? e.touches[0].clientY : null; }, { passive: true });
+    zone.addEventListener('touchend', (e) => {
+      if (y0 === null) return;
+      if (e.changedTouches[0].clientY - y0 > 70) closeAll();
+      y0 = null;
+    }, { passive: true });
+  })();
 
   // ===== toast =====
   // Default is a success toast (seafoam + bookmark). Pass opts.variant='info'
