@@ -1689,6 +1689,8 @@
   function qvFacts(id){
     const d = P[id] || {}, x = QV_EXTRA[id] || {};
     const rows = [];
+    // The relationship comes first: it's the quickest clue to whether you know them.
+    if (qv.reasons[id]) rows.push(['ph-tree-structure', 'Relationship', esc(qv.reasons[id])]);
     if (d.location) rows.push(['ph-map-pin', 'Location', esc(d.location)]);
     if (x.occupation) rows.push(['ph-briefcase', 'Occupation', esc(x.occupation)]);
     if (x.schools && x.schools.length) rows.push(['ph-graduation-cap', x.schools.length > 1 ? 'Schools' : 'School', x.schools.map(esc).join('<br>')]);
@@ -1711,7 +1713,6 @@
   function qvDetailHTML(id){
     const p = personData(id), d = P[id] || {};
     const saved = qvIsSaved(id);
-    const reason = qv.reasons[id];
     // The snippet is clamped on purpose. "Read more" lives ON the clamp line: when
     // the text is cut off, an overlay link sits at the end of line 4 (over the
     // ellipsis); when the text is short, the same link simply follows it inline.
@@ -1727,13 +1728,12 @@
     // The photo sits in a fixed square so a portrait and a landscape both read at
     // a useful size; the image keeps its own aspect ratio inside it.
     const visitBtn = '<a href="future-index.html?id=' + esc(id) + '" data-qv="visit" class="relative h-8 px-3 rounded-full bg-white border border-wb-300 text-xs font-semibold text-navy-700 hover:bg-wb-50 inline-flex items-center justify-center gap-2 whitespace-nowrap after:content-[\'\'] after:absolute after:inset-x-0 after:-inset-y-[6px]">Visit Person Page <i class="ph-light ph-arrow-up-right text-base" aria-hidden="true"></i></a>';
-    const badge = reason ? '<p class="inline-flex items-center gap-1 px-3 py-0.5 rounded-md bg-wb-100 text-sm leading-[1.5] text-wb-900 text-left"><i class="ph ph-tree-structure text-sm flex-shrink-0" aria-hidden="true"></i> ' + esc(reason) + '</p>' : '';
     return '<div class="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 px-3 sm:px-8 pt-3 sm:pt-8">' +
         '<div class="w-[140px] h-[140px] sm:w-[180px] sm:h-[180px] flex items-center justify-center flex-shrink-0">' + qvAvatar(id, p) + '</div>' +
         '<div class="flex flex-col items-center sm:items-start text-center sm:text-left gap-3 min-w-0 w-full sm:w-auto sm:flex-1">' +
           '<h2 id="qv-name" class="font-serif-heading text-4xl text-wb-900 leading-[1.2] break-words max-w-full">' + esc(p.name) + '</h2>' +
           (d.dates ? '<p class="text-base text-wb-700 leading-tight">' + esc(d.dates) + '</p>' : '') +
-          visitBtn + badge +
+          visitBtn +
         '</div>' +
       '</div>' + qvFacts(id) + obit;
   }
