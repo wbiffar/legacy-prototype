@@ -1687,18 +1687,21 @@
     const saved = qvIsSaved(id);
     const reason = qv.reasons[id];
     const obit = d.obit ? '<p class="mt-5 text-base text-wb-900 leading-relaxed line-clamp-4 text-left">' + esc(d.obit) + '</p>' : '';
+    // Add + Visit share one row; each wants 200px, so they sit side by side
+    // when the sheet is wide enough and stack when it isn't.
+    const grow = (cls) => cls.replace('w-full', 'flex-[1_1_200px]');
     const primary = saved
-      ? '<div class="w-full h-12 px-5 rounded-full bg-seafoam-100 text-seafoam-700 text-base font-semibold inline-flex items-center justify-center gap-2" role="status"><i class="ph-bold ph-check text-lg"></i> In My People</div>'
-      : '<button type="button" data-qv="add" class="' + qvBtnPrimary + '"><i class="ph ph-plus-circle text-xl"></i> Add to My People</button>';
+      ? '<div class="' + grow('w-full h-12 px-5 rounded-full bg-seafoam-100 text-seafoam-700 text-base font-semibold inline-flex items-center justify-center gap-2') + '" role="status"><i class="ph-bold ph-check text-lg"></i> In My People</div>'
+      : '<button type="button" data-qv="add" class="' + grow(qvBtnPrimary) + '"><i class="ph ph-plus-circle text-xl"></i> Add to My People</button>';
     return '<div class="flex flex-col items-center text-center">' + qvAvatar(id, p) +
         '<h2 id="qv-name" class="font-serif-heading text-3xl text-wb-900 leading-tight mt-4 break-words">' + esc(p.name) + '</h2>' +
         (d.dates ? '<p class="text-base text-wb-700 mt-1">' + esc(d.dates) + '</p>' : '') +
         (reason ? '<p class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-wb-100 text-sm text-wb-900"><i class="ph ph-tree-structure"></i> ' + esc(reason) + '</p>' : '') +
       '</div>' + qvFacts(id) + obit +
-      '<div class="mt-6 flex flex-col gap-3">' + primary +
-        '<div class="flex flex-col sm:flex-row gap-3">' +
-          (QV_COLLECTIONS ? '<button type="button" data-qv="collection" class="' + qvBtnSecondary + '"><i class="ph ph-cards text-xl"></i> Add to a Collection</button>' : '') +
-          '<a href="future-index.html?id=' + esc(id) + '" data-qv="visit" class="' + qvBtnSecondary + '">Visit Person Page <i class="ph ph-arrow-up-right text-xl"></i></a>' +
+      '<div class="mt-6 flex flex-col gap-3">' +
+        '<div class="flex flex-row flex-wrap gap-3">' + primary +
+          (QV_COLLECTIONS ? '<button type="button" data-qv="collection" class="' + grow(qvBtnSecondary) + '"><i class="ph ph-cards text-xl"></i> Add to a Collection</button>' : '') +
+          '<a href="future-index.html?id=' + esc(id) + '" data-qv="visit" class="' + grow(qvBtnSecondary) + '">Visit Person Page <i class="ph ph-arrow-up-right text-xl"></i></a>' +
         '</div>' +
         (saved ? '' : '<div class="flex justify-center"><button type="button" data-qv="dismiss" class="' + qvBtnText + '">I don’t know them</button></div>') +
       '</div>';
