@@ -1683,7 +1683,7 @@
     const src = qvPhotoSrc(id);
     return src
       ? '<img src="' + esc(src) + '" alt="Photo of ' + esc(p.name) + '" class="block w-auto h-auto max-w-full max-h-full rounded-lg object-contain">'
-      : '<span class="w-24 h-24 rounded-full border border-white flex items-center justify-center font-serif-heading text-white text-3xl flex-shrink-0" style="background:' + colorFor(id) + '" aria-hidden="true">' + esc(initials(p.name)) + '</span>';
+      : '<span class="w-full h-full rounded-lg flex items-center justify-center font-serif-heading text-white text-5xl sm:text-6xl flex-shrink-0" style="background:' + colorFor(id) + '" aria-hidden="true">' + esc(initials(p.name)) + '</span>';
   }
   // Rows only for data that exists, so nothing renders an empty label.
   function qvFacts(id){
