@@ -927,7 +927,7 @@
   const mf = { view: 'ask', draft: [] };
   function mfRead(){ try { return JSON.parse(localStorage.getItem(MF_KEY)) || null; } catch(_){ return null; } }
   function mfSave(o){ try { localStorage.setItem(MF_KEY, JSON.stringify(o)); } catch(_){} console.log('[track] matches_feedback', o); }
-  const mfThumb = 'h-11 px-5 rounded-full bg-gold-400 hover:bg-gold-500 text-wb-900 text-sm font-semibold inline-flex items-center justify-center gap-2';
+  const mfThumb = 'h-11 px-4 rounded-full text-gold-900 text-sm font-semibold hover:bg-gold-100 inline-flex items-center justify-center gap-2';
   function paintMatchFeedback(){
     const box = $('#matches-feedback'); if (!box) return;
     if (!suggestState.match.shown.length) { box.style.display = 'none'; return; }
