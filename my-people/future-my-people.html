@@ -151,7 +151,7 @@
           <!-- Feedback callout: thumbs up/down on the suggestions. A thumbs-down
                asks why (reasons are checkboxes + optional note); the answer is
                stored in localStorage under legacy.matchesFeedback. -->
-          <div id="matches-feedback" class="bg-wb-50 border border-wb-300 rounded-lg p-4 flex flex-col gap-3" role="group" aria-labelledby="mf-title"></div>
+          <div id="matches-feedback" class="flex flex-col gap-3" role="group" aria-labelledby="mf-title"></div>
         </section>
       </div>
 
@@ -927,7 +927,7 @@
   const mf = { view: 'ask', draft: [] };
   function mfRead(){ try { return JSON.parse(localStorage.getItem(MF_KEY)) || null; } catch(_){ return null; } }
   function mfSave(o){ try { localStorage.setItem(MF_KEY, JSON.stringify(o)); } catch(_){} console.log('[track] matches_feedback', o); }
-  const mfThumb = 'h-11 px-5 rounded-full bg-white border border-navy-700 text-navy-700 text-sm font-semibold hover:bg-wb-50 inline-flex items-center justify-center gap-2';
+  const mfThumb = 'h-11 px-4 rounded-full text-navy-500 text-sm font-semibold hover:bg-wb-100 inline-flex items-center justify-center gap-2';
   function paintMatchFeedback(){
     const box = $('#matches-feedback'); if (!box) return;
     if (!suggestState.match.shown.length) { box.style.display = 'none'; return; }
