@@ -148,6 +148,10 @@
             <p class="text-base text-wb-700 leading-relaxed">Suggestions based on family names, your people, and places you follow.</p>
           </div>
           <div id="matches-grid" class="flex gap-2 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar -mx-1 -my-3 px-1 py-3"></div>
+          <!-- Feedback callout: thumbs up/down on the suggestions. A thumbs-down
+               asks why (reasons are checkboxes + optional note); the answer is
+               stored in localStorage under legacy.matchesFeedback. -->
+          <div id="matches-feedback" class="bg-wb-50 border border-wb-300 rounded-lg p-4 flex flex-col gap-3" role="group" aria-labelledby="mf-title"></div>
         </section>
       </div>
 
@@ -911,9 +915,61 @@
       ? st.shown.map(s => suggestPersonCardHTML(s, kind)).join('')
       : suggestEmptyHTML(kind);
     if (box) box.style.display = st.shown.length ? '' : 'none';
+    if (kind === 'match') paintMatchFeedback();
     row.scrollLeft = 0;
     updateSuggestControls(kind);
   }
+  // ===== Possible Matches feedback (thumbs up/down) =====
+  // States: ask -> (up) thanks | (down) why -> thanks. The answer persists so the
+  // callout stays a quiet "thanks" on reload; "Change my answer" reopens it.
+  const MF_KEY = 'legacy.matchesFeedback';
+  const MF_REASONS = ['These aren’t people I know', 'Not enough information to tell', 'Too many suggestions', 'Something else'];
+  const mf = { view: 'ask', draft: [] };
+  function mfRead(){ try { return JSON.parse(localStorage.getItem(MF_KEY)) || null; } catch(_){ return null; } }
+  function mfSave(o){ try { localStorage.setItem(MF_KEY, JSON.stringify(o)); } catch(_){} console.log('[track] matches_feedback', o); }
+  const mfThumb = 'h-11 px-5 rounded-full bg-white border border-navy-700 text-navy-700 text-sm font-semibold hover:bg-wb-50 inline-flex items-center justify-center gap-2';
+  function paintMatchFeedback(){
+    const box = $('#matches-feedback'); if (!box) return;
+    if (!suggestState.match.shown.length) { box.style.display = 'none'; return; }
+    box.style.display = '';
+    const saved = mfRead();
+    const view = (mf.view === 'ask' && saved) ? 'thanks' : mf.view;
+    let html;
+    if (view === 'why') {
+      html = '<p id="mf-title" class="text-base font-semibold text-wb-900">What was off about these suggestions?</p>' +
+        '<fieldset class="flex flex-col gap-1"><legend class="sr-only">Reasons</legend>' +
+        MF_REASONS.map((r, i) => '<label class="flex items-center gap-3 min-h-[44px] text-base text-wb-900 cursor-pointer"><input type="checkbox" data-mf-reason="' + esc(r) + '" class="w-5 h-5 rounded border-wb-400 accent-navy-700"' + (mf.draft.includes(r) ? ' checked' : '') + '> ' + esc(r) + '</label>').join('') +
+        '</fieldset>' +
+        '<label class="flex flex-col gap-1 text-sm text-wb-700">Anything else we should know? (optional)<textarea id="mf-note" rows="2" maxlength="300" class="w-full rounded-lg border border-wb-300 bg-white p-3 text-base text-wb-900"></textarea></label>' +
+        '<div class="flex flex-wrap gap-2"><button type="button" data-mf="send" class="h-11 px-5 rounded-full bg-gold-400 hover:bg-gold-500 text-wb-900 text-sm font-semibold">Send feedback</button>' +
+        '<button type="button" data-mf="cancel" class="h-11 px-5 rounded-full text-navy-500 text-sm font-semibold hover:underline">Cancel</button></div>';
+    } else if (view === 'thanks') {
+      html = '<div class="flex items-center gap-3"><span class="w-10 h-10 rounded-full bg-seafoam-200 text-seafoam-700 flex items-center justify-center flex-shrink-0"><i class="ph-fill ph-check-circle text-xl"></i></span>' +
+        '<p id="mf-title" class="flex-1 min-w-0 text-base text-wb-900"><span class="font-semibold">Thanks for the feedback.</span> It helps us suggest better people.</p>' +
+        '<button type="button" data-mf="change" class="min-h-[44px] px-2 text-sm font-semibold text-navy-500 hover:underline flex-shrink-0">Change answer</button></div>';
+    } else {
+      html = '<div class="flex flex-col sm:flex-row sm:items-center gap-3"><p id="mf-title" class="flex-1 text-base font-semibold text-wb-900">Are these suggestions helpful?</p>' +
+        '<div class="flex gap-2"><button type="button" data-mf="up" class="' + mfThumb + '" aria-label="Yes, helpful"><i class="ph ph-thumbs-up text-lg"></i> Yes</button>' +
+        '<button type="button" data-mf="down" class="' + mfThumb + '" aria-label="No, not helpful"><i class="ph ph-thumbs-down text-lg"></i> No</button></div></div>';
+    }
+    box.innerHTML = html;
+  }
+  $('#matches-feedback').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mf]'); if (!b) return;
+    const a = b.dataset.mf;
+    if (a === 'up') { mfSave({ rating: 'up', at: Date.now() }); mf.view = 'thanks'; }
+    else if (a === 'down') { mf.view = 'why'; mf.draft = []; }
+    else if (a === 'cancel') { mf.view = 'ask'; }
+    else if (a === 'send') {
+      const reasons = [...document.querySelectorAll('[data-mf-reason]:checked')].map(c => c.dataset.mfReason);
+      mfSave({ rating: 'down', reasons, note: ($('#mf-note').value || '').trim(), at: Date.now() });
+      mf.view = 'thanks';
+    }
+    else if (a === 'change') { try { localStorage.removeItem(MF_KEY); } catch(_){} mf.view = 'ask'; }
+    paintMatchFeedback();
+    const f = $('#matches-feedback').querySelector('button, input'); if (f) f.focus({ preventScroll: true });
+  });
+
   // Full reset: take a fresh pool and show the first PAGE_SIZE of it.
   function setSuggestPool(kind, pool){
     const st = suggestState[kind];
