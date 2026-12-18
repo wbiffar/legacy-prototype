@@ -313,6 +313,40 @@
     if (base.indexOf('images.unsplash.com') === -1) return base;
     return base + (kind === 'hero' ? '?w=560&h=720&fit=crop&q=80' : '?w=360&h=360&fit=crop&q=80');
   };
+  // ---- Mock relationship reasoning (card line on suggested people) ----------
+  // Prototype-only. Real data would come from the person's record. Schools are
+  // keyed to the person's city so the names read as a plausible pattern: the same
+  // few schools recur, each tied to where someone lived. Roughly 4 in 10 people
+  // get a school; the rest only have a location. Assignment is a stable hash of
+  // the id, so a person shows the same line on every load.
+  var SCHOOLS_BY_CITY = {
+    'Dixon, IL':       ['Dixon High School', 'Northern Illinois University'],
+    'Chicago, IL':     ['Lane Tech College Prep', 'Loyola University Chicago'],
+    'Denver, CO':      ['Denver North High School', 'University of Denver'],
+    'Boston, MA':      ['Boston Latin School', 'Boston College'],
+    'Los Angeles, CA': ['Fairfax High School', 'UCLA'],
+    'Fresno, CA':      ['Fresno High School', 'Fresno State'],
+    'Sacramento, CA':  ['Sacramento High School', 'Sacramento State']
+  };
+  // People the Quick View already gives schools to, so the card and modal agree.
+  var KNOWN_SCHOOLS = { recJanice: 'Denver North High School', recMargaretA: 'Dixon High School', recJaniceA: 'Lane Tech College Prep', recMichael: 'Boston College' };
+  Object.keys(KNOWN_SCHOOLS).forEach(function (id) { if (window.LEGACY_PEOPLE[id]) window.LEGACY_PEOPLE[id].school = KNOWN_SCHOOLS[id]; });
+  function idHash(id){ var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return h; }
+  Object.keys(window.LEGACY_PEOPLE).forEach(function (id) {
+    var d = window.LEGACY_PEOPLE[id], list = SCHOOLS_BY_CITY[d.location];
+    if (d.school || !list) return;
+    var h = idHash(id);
+    if (h % 5 < 2) d.school = list[(h >> 3) % 2 === 0 ? 0 : 1];
+  });
+  // The one-line reason on a suggestion card: school if we have one, else where
+  // they're from. Empty when we know neither.
+  window.LEGACY_CARD_REASON = function (id) {
+    var d = window.LEGACY_PEOPLE[id] || {};
+    if (d.school) return 'Attended ' + d.school;
+    if (d.location) return 'From ' + d.location;
+    return '';
+  };
+
   window.LEGACY_INITIALS = function (name) {
     var p = String(name || '').trim().split(/\s+/);
     return ((p[0] || '')[0] || '') + ((p[p.length - 1] || '')[0] || '');
