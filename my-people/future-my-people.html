@@ -877,6 +877,9 @@
           '<p class="text-base text-wb-700 leading-tight">' + esc(d ? d.dates : '') + '</p>' +
         '</div>' +
       '</div>' +
+      // Reasoning (Figma 7823:28613): school if we have one, else location. Two
+      // lines tall so every Add button lines up whether or not a card has one.
+      '<p class="w-full min-h-[35px] text-sm text-wb-700 leading-tight text-center break-words">' + esc(window.LEGACY_CARD_REASON(s.id)) + '</p>' +
       '<button class="' + kind + '-add mt-auto h-10 max-w-full px-4 rounded-full bg-white border border-navy-700 text-navy-700 text-sm font-semibold hover:bg-navy-700 hover:text-white transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"><i class="ph ph-plus-circle text-xl flex-shrink-0"></i> <span>Add to My People</span></button>' +
       '<button class="' + kind + '-dismiss absolute top-[7px] right-[7px] w-7 h-7 rounded-full bg-white border border-navy-700 text-navy-700 hover:bg-navy-700 hover:text-white transition-colors flex items-center justify-center flex-shrink-0" aria-label="Dismiss ' + esc(p.name) + '"><i class="ph-bold ph-x text-xs"></i></button>' +
     '</article>';
@@ -1743,12 +1746,13 @@
   }
   // Rows only for data that exists, so nothing renders an empty label.
   function qvFacts(id){
-    const d = P[id] || {}, x = QV_EXTRA[id] || {};
+    const d = P[id] || {}, x = Object.assign({}, QV_EXTRA[id]);
     const rows = [];
     // The relationship comes first: it's the quickest clue to whether you know them.
     if (qv.reasons[id]) rows.push(['ph-tree-structure', 'Relationship', esc(qv.reasons[id])]);
     if (d.location) rows.push(['ph-map-pin', 'Location', esc(d.location)]);
     if (x.occupation) rows.push(['ph-briefcase', 'Occupation', esc(x.occupation)]);
+    if (!x.schools && d.school) x.schools = [d.school];
     if (x.schools && x.schools.length) rows.push(['ph-graduation-cap', x.schools.length > 1 ? 'Schools' : 'School', x.schools.map(esc).join('<br>')]);
     if (!rows.length) return '';
     // Phones: cards hug their text and the row scrolls. 640px+: a grid, 3 columns max, that fills the row when there are fewer cards.
